@@ -8,16 +8,16 @@ import time
 # METHOD 1: Load API key from .env file
 # load_dotenv()
 
-# api_key = os.getenv("OPENAI_PRACTICE_API_KEY")
+# api_key = os.getenv("GEMINI_API_KEY")
 
 
 # METHOD 2: Load API key directly from system environment
-api_key = os.environ.get("OPENAI_PRACTICE_API_KEY")
+api_key = os.environ.get("GEMINI_API_KEY")
 
 
 # Validate API key
 if not api_key:
-    raise ValueError("OPENAI_PRACTICE_API_KEY not found!")
+    raise ValueError("GEMINI_API_KEY not found!")
 
 client = genai.Client(api_key=api_key)
 
