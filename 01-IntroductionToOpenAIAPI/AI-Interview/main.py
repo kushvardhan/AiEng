@@ -18,53 +18,105 @@ if not api_key:
 
 client = genai.Client(api_key=api_key)
 
-messages = []
 
-print("=" * 50)
-print("       AI INTERVIEW SIMULATOR")
-print("=" * 50)
+def start_interview():
 
-while True:
+    messages = []
+
+    print("=" * 50)
+    print("       AI INTERVIEW SIMULATOR")
+    print("=" * 50)
+
+    role = input("\nEnter interview role: ").strip()
+
+    if not role:
+        role = "Python Developer"
+
+    difficulty = input(
+        "Difficulty (Beginner/Intermediate/Advanced): "
+    ).strip()
+
+    if not difficulty:
+        difficulty = "Intermediate"
+
     try:
-        response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=messages if messages else "Start the interview.",
-            config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_PROMPT
-            )
+        question_count = int(
+            input("Number of questions (default 10): ") or 10
         )
 
-        reply = response.text
+        if question_count < 1:
+            raise ValueError("Question count must be positive.")
 
-        print(f"\nInterviewer: {reply}")
+    except ValueError as e:
+        print(f"Invalid input: {e}")
+        return
 
-        messages.append(
-            types.Content(
-                role="model",
-                parts=[types.Part(text=reply)]
-            )
+    config_prompt = f"""
+    Interview role: {role}
+    Difficulty: {difficulty}
+    Number of main questions: {question_count}
+
+    Start the interview.
+    Introduce yourself briefly and ask the first question.
+    """
+
+    messages.append(
+        types.Content(
+            role="user",
+            parts=[types.Part(text=config_prompt)]
         )
+    )
 
-        user_input = input("\nYou: ").strip()
+    while True:
 
-        if user_input.lower() in ["exit", "quit"]:
-            print("Interview ended. Goodbye!")
+        try:
+            response = client.models.generate_content(
+                model="gemini-3.5-flash-lite",
+                contents=messages,
+                config=types.GenerateContentConfig(
+                    system_instruction=SYSTEM_PROMPT
+                )
+            )
+
+            reply = response.text or "I couldn't generate a response."
+
+            print(f"\nInterviewer:\n{reply}")
+
+            messages.append(
+                types.Content(
+                    role="model",
+                    parts=[types.Part(text=reply)]
+                )
+            )
+
+            if "INTERVIEW_COMPLETE" in reply:
+                print("\nInterview completed!")
+                break
+
+            user_input = input("\nYou: ").strip()
+
+            if user_input.lower() in ["exit", "quit"]:
+                print("\nInterview ended.")
+                break
+
+            if not user_input:
+                continue
+
+            messages.append(
+                types.Content(
+                    role="user",
+                    parts=[types.Part(text=user_input)]
+                )
+            )
+
+        except KeyboardInterrupt:
+            print("\nInterview interrupted.")
             break
 
-        if not user_input:
-            continue
+        except Exception as e:
+            print(f"\nError: {e}")
+            break
 
-        messages.append(
-            types.Content(
-                role="user",
-                parts=[types.Part(text=user_input)]
-            )
-        )
 
-    except KeyboardInterrupt:
-        print("\nGoodbye!")
-        break
-
-    except Exception as e:
-        print(f"\nError: {e}")
-        break
+if __name__ == "__main__":
+    start_interview()
