@@ -19,28 +19,65 @@ if not api_key:
 client = genai.Client(api_key=api_key)
 
 
+
 def main():
+
+    messages = []
 
     print("=" * 50)
     print("          TERMINAL DOCTOR")
     print("=" * 50)
 
-    error = input("\nPaste your terminal error:\n\n")
+    print("\nPaste your terminal error or ask a question.")
+    print("Type 'exit' or 'quit' to close.")
 
-    if not error.strip():
-        print("Please provide an error.")
-        return
+    while True:
 
-    response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
-        contents=error,
-        config=types.GenerateContentConfig(
-            system_instruction=SYSTEM_PROMPT
-        )
-    )
+        try:
+            user_input = input("\nYou: ").strip()
 
-    print(f"\n{response.text}")
+            if user_input.lower() in ["exit", "quit"]:
+                print("\nTerminalDoctor: Goodbye!")
+                break
+
+            if not user_input:
+                continue
+
+            messages.append(
+                types.Content(
+                    role="user",
+                    parts=[types.Part(text=user_input)]
+                )
+            )
+
+            response = client.models.generate_content(
+                model="gemini-3.5-flash-lite",
+                contents=messages,
+                config=types.GenerateContentConfig(
+                    system_instruction=SYSTEM_PROMPT
+                )
+            )
+
+            reply = response.text
+
+            print(f"\n{reply}")
+
+            messages.append(
+                types.Content(
+                    role="model",
+                    parts=[types.Part(text=reply)]
+                )
+            )
+
+        except KeyboardInterrupt:
+            print("\nTerminalDoctor: Goodbye!")
+            break
+
+        except Exception as e:
+            print(f"\nError: {e}")
+            break
 
 
 if __name__ == "__main__":
     main()
+
