@@ -18,56 +18,92 @@ if not api_key:
 
 client = genai.Client(api_key=api_key)
 
+messages = []
+
+
+def show_help():
+    print("""
+Available Commands:
+
+help     - Show available commands
+clear    - Clear conversation history
+exit     - Exit TerminalDoctor
+
+You can provide:
+- Python errors
+- Terminal errors
+- Python tracebacks
+- Code snippets
+- Linux/macOS command errors
+""")
+
+
+def analyze_error(user_input):
+    messages.append(
+        types.Content(
+            role="user",
+            parts=[types.Part(text=user_input)]
+        )
+    )
+
+    response = client.models.generate_content(
+        model="gemini-3.5-flash-lite",
+        contents=messages,
+        config=types.GenerateContentConfig(
+            system_instruction=SYSTEM_PROMPT
+        )
+    )
+
+    reply = response.text
+
+    if not reply:
+        print("\nTerminalDoctor: Unable to generate a response.")
+        messages.pop()
+        return
+
+    print(f"\nTerminalDoctor:\n{reply}")
+
+    messages.append(
+        types.Content(
+            role="model",
+            parts=[types.Part(text=reply)]
+        )
+    )
 
 
 def main():
+    print("=" * 55)
+    print("              TERMINAL DOCTOR")
+    print("=" * 55)
 
-    messages = []
-
-    print("=" * 50)
-    print("          TERMINAL DOCTOR")
-    print("=" * 50)
-
-    print("\nPaste your terminal error or ask a question.")
-    print("Type 'exit' or 'quit' to close.")
+    print("\nYour personal AI debugging assistant.")
+    print("Type 'help' to see available commands.")
 
     while True:
-
         try:
             user_input = input("\nYou: ").strip()
-
-            if user_input.lower() in ["exit", "quit"]:
-                print("\nTerminalDoctor: Goodbye!")
-                break
 
             if not user_input:
                 continue
 
-            messages.append(
-                types.Content(
-                    role="user",
-                    parts=[types.Part(text=user_input)]
-                )
-            )
+            command = user_input.lower()
 
-            response = client.models.generate_content(
-                model="gemini-3.5-flash-lite",
-                contents=messages,
-                config=types.GenerateContentConfig(
-                    system_instruction=SYSTEM_PROMPT
-                )
-            )
+            if command in ["exit", "quit"]:
+                print("\nTerminalDoctor: Goodbye!")
+                break
 
-            reply = response.text
+            elif command == "help":
+                show_help()
+                continue
 
-            print(f"\n{reply}")
+            elif command == "clear":
+                messages.clear()
+                print("\nConversation history cleared!")
+                continue
 
-            messages.append(
-                types.Content(
-                    role="model",
-                    parts=[types.Part(text=reply)]
-                )
-            )
+            print("\nTerminalDoctor: Analyzing...")
+
+            analyze_error(user_input)
 
         except KeyboardInterrupt:
             print("\nTerminalDoctor: Goodbye!")
@@ -75,9 +111,7 @@ def main():
 
         except Exception as e:
             print(f"\nError: {e}")
-            break
 
 
 if __name__ == "__main__":
     main()
-
