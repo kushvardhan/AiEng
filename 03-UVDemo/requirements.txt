@@ -1,0 +1,4 @@
+ipykernel>=7.3.0
+python-dotenv>=1.2.2
+google-genai==3.4.0
+requests
