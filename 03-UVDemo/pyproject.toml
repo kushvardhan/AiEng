@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.15"
 dependencies = [
     "google-genai==3.4.0",
+    "groq>=1.7.0",
     "ipykernel>=7.3.0",
     "openai>=3.71.0",
     "python-dotenv>=1.2.2",
